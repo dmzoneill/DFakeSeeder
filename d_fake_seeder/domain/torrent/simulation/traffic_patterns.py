@@ -14,6 +14,9 @@ from typing import Any, Dict, Generator, List, Optional, Tuple
 from d_fake_seeder.domain.app_settings import AppSettings
 from d_fake_seeder.lib.logger import logger
 
+# OS-entropy RNG for simulated traffic (avoids the predictable module-level PRNG).
+_rng = random.SystemRandom()
+
 # fmt: on
 
 
@@ -181,7 +184,7 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
             # Generate connection events
             for i in range(peer_count):
                 # Random connection time within the next hour
-                connection_delay = random.expovariate(frequency / 60.0)
+                connection_delay = _rng.expovariate(frequency / 60.0)
                 connection_time = current_time + connection_delay
 
                 # Generate peer interaction
@@ -224,7 +227,7 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
             # Apply base variance
             variance_key = f"{traffic_type}_variance"
             variance = self.current_profile.get(variance_key, 0.2)
-            variance_factor = 1 + variance * (random.random() - 0.5) * 2
+            variance_factor = 1 + variance * (_rng.random() - 0.5) * 2
             speed *= variance_factor
 
             # Apply time-based patterns if enabled
@@ -318,26 +321,26 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
         try:
             # Check for burst state transitions
             if not self.current_burst_state:
-                if random.random() < self.current_profile["burst_probability"] / 60:  # Per second
+                if _rng.random() < self.current_profile["burst_probability"] / 60:  # Per second
                     self.current_burst_state = True
                     self.burst_start_time = current_time
                     burst_settings = self.traffic_config.get("burst_settings", {})
                     min_duration = burst_settings.get("min_duration", 5)
                     max_duration = burst_settings.get("max_duration", 30)
-                    self.burst_duration = random.uniform(min_duration, max_duration)
+                    self.burst_duration = _rng.uniform(min_duration, max_duration)
             else:
                 if current_time - self.burst_start_time > self.burst_duration:
                     self.current_burst_state = False
 
             # Check for idle state transitions
             if not self.idle_state:
-                if random.random() < self.current_profile["idle_probability"] / 300:  # Per 5 minutes
+                if _rng.random() < self.current_profile["idle_probability"] / 300:  # Per 5 minutes
                     self.idle_state = True
                     self.idle_start_time = current_time
                     idle_settings = self.traffic_config.get("idle_settings", {})
                     min_duration = idle_settings.get("min_duration", 10)
                     max_duration = idle_settings.get("max_duration", 120)
-                    self.idle_duration = random.uniform(min_duration, max_duration)
+                    self.idle_duration = _rng.uniform(min_duration, max_duration)
             else:
                 if current_time - self.idle_start_time > self.idle_duration:
                     self.idle_state = False
@@ -347,12 +350,12 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
                 burst_settings = self.traffic_config.get("burst_settings", {})
                 min_mult = burst_settings.get("min_multiplier", 2.0)
                 max_mult = burst_settings.get("max_multiplier", 5.0)
-                speed *= random.uniform(min_mult, max_mult)
+                speed *= _rng.uniform(min_mult, max_mult)
             elif self.idle_state:
                 idle_settings = self.traffic_config.get("idle_settings", {})
                 min_mult = idle_settings.get("min_multiplier", 0.1)
                 max_mult = idle_settings.get("max_multiplier", 0.3)
-                speed *= random.uniform(min_mult, max_mult)
+                speed *= _rng.uniform(min_mult, max_mult)
 
             return speed
 
@@ -382,7 +385,7 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
             # Add random fluctuations
             random_min = 1.0 - random_variance
             random_max = 1.0 + random_variance
-            random_factor = random.uniform(random_min, random_max)
+            random_factor = _rng.uniform(random_min, random_max)
 
             return congestion_cycle * random_factor  # type: ignore[no-any-return]
 
@@ -436,18 +439,18 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
         try:
             # Generate realistic peer address
             ip_parts = [
-                random.randint(1, 223),
-                random.randint(1, 254),
-                random.randint(1, 254),
-                random.randint(1, 254),
+                _rng.randint(1, 223),
+                _rng.randint(1, 254),
+                _rng.randint(1, 254),
+                _rng.randint(1, 254),
             ]
             ip_address = ".".join(map(str, ip_parts))
 
             # Generate realistic port
-            port = random.choice(
+            port = _rng.choice(
                 [
-                    random.randint(6881, 6889),
-                    random.randint(49152, 65535),
+                    _rng.randint(6881, 6889),
+                    _rng.randint(49152, 65535),
                 ]  # Traditional BT ports  # Dynamic ports
             )
 
@@ -459,11 +462,11 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
                 "keep_alive",
             ]
             weights = [0.3, 0.2, 0.4, 0.1]
-            interaction_type = random.choices(interaction_types, weights=weights)[0]
+            interaction_type = _rng.choices(interaction_types, weights=weights)[0]
 
             # Calculate connection duration
             if interaction_type == "connect":
-                duration = random.expovariate(1.0 / self.current_profile["connection_timeout"])
+                duration = _rng.expovariate(1.0 / self.current_profile["connection_timeout"])
             else:
                 duration = 0
 
@@ -474,7 +477,7 @@ class TrafficPatternSimulator:  # pylint: disable=too-many-instance-attributes
                 "port": port,
                 "interaction_type": interaction_type,
                 "duration": duration,
-                "bytes_exchanged": random.randint(1024, 1024 * 1024),  # 1KB to 1MB
+                "bytes_exchanged": _rng.randint(1024, 1024 * 1024),  # 1KB to 1MB
             }
 
         except (KeyError, TypeError, ValueError, ArithmeticError) as e:
