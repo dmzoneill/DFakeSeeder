@@ -8,7 +8,7 @@ allow_prereleases = true
 
 [packages]
 requests = ">=2.34.2"
-typer = ">=0.29.3"
+typer = ">=0.29.5"
 urllib3 = ">=2.8.1"
 bencodepy = "*"
 watchdog = "*"
